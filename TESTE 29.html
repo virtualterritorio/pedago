@@ -1,0 +1,2869 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Dashboard Pedagógico – 3ª Etapa</title>
+
+  <!-- Fonte Google -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- SheetJS para ler Excel (XLSX) -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- jsPDF para gerar PDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <style>
+    :root {
+      --vinho: #5a001f;
+      --vinho-escuro: #3c0014;
+      --cinza-claro: #f2f2f2;
+      --cinza-medio: #d0d0d0;
+      --branco: #ffffff;
+      --texto: #222222;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: "Roboto", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top left, #f9f5f7 0, #f2f2f2 40%, #e9e9e9 100%);
+      color: var(--texto);
+    }
+
+    /* TOPO / CABEÇALHO */
+
+    .topbar {
+      background: linear-gradient(135deg, var(--vinho), var(--vinho-escuro));
+      color: var(--branco);
+      padding: 10px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 16px rgba(0,0,0,0.28);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(10px);
+    }
+
+    .topbar-title {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .topbar-title h1 {
+      font-size: 22px;
+      margin: 0;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+    }
+
+    .topbar-title span {
+      font-size: 13px;
+      opacity: 0.9;
+    }
+
+    .topbar-right {
+      font-size: 11px;
+      opacity: 0.9;
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 16px auto 28px;
+      padding: 0 16px;
+    }
+
+    .card {
+      background: rgba(255,255,255,0.94);
+      border-radius: 18px;
+      padding: 14px 16px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.06);
+      margin-bottom: 12px;
+      border: 1px solid rgba(255,255,255,0.7);
+      backdrop-filter: blur(10px);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--vinho-escuro);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .card-title::before {
+      content: "";
+      width: 6px;
+      height: 18px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, var(--vinho), var(--vinho-escuro));
+      opacity: 0.85;
+    }
+
+    .card-subtitle {
+      font-size: 12px;
+      color: #666;
+    }
+
+    .file-input-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+
+    .file-input-row input[type="file"] {
+      padding: 6px;
+      font-size: 13px;
+      border-radius: 999px;
+      border: 1px dashed rgba(0,0,0,0.15);
+      background: rgba(255,255,255,0.9);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.35);
+    }
+
+    .metrics-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .metric-pill {
+      background: rgba(242,242,242,0.95);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 11px;
+      border: 1px solid var(--cinza-medio);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .metric-pill span.value {
+      font-weight: 600;
+      color: var(--vinho-escuro);
+    }
+
+    /* Abas principais */
+
+    .tab-nav-wrapper {
+      margin: 6px 0 14px;
+    }
+
+    .tab-nav {
+      display: inline-flex;
+      gap: 6px;
+      padding: 4px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.9);
+      border: 1px solid rgba(0,0,0,0.04);
+      box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+      backdrop-filter: blur(8px);
+    }
+
+    .tab-button {
+      border: none;
+      background: transparent;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      cursor: pointer;
+      color: #555;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.16s ease-out;
+    }
+
+    .tab-button span.dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #ccc;
+    }
+
+    .tab-button.active {
+      background: linear-gradient(135deg, var(--vinho), var(--vinho-escuro));
+      color: #fff;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+    }
+
+    .tab-button.active span.dot {
+      background: #fff;
+    }
+
+    .tab-button:hover:not(.active) {
+      background: rgba(0,0,0,0.04);
+    }
+
+    .tab-panel {
+      display: none;
+      animation: fadeIn 0.28s ease-out;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Grids */
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 2fr;
+      gap: 14px;
+      margin-top: 6px;
+    }
+
+    .grid-1-1 {
+      display: grid;
+      grid-template-columns: 0.6fr 1.4fr;
+      gap: 14px;
+      margin-top: 6px;
+    }
+
+    @media (max-width: 980px) {
+      .grid, .grid-1-1 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .select-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    label {
+      font-size: 13px;
+    }
+
+    select {
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--cinza-medio);
+      font-size: 13px;
+      background: var(--branco);
+      min-width: 220px;
+    }
+
+    .btn-primary {
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: none;
+      font-size: 12px;
+      cursor: pointer;
+      background: linear-gradient(135deg, var(--vinho), var(--vinho-escuro));
+      color: var(--branco);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 2px 9px rgba(0,0,0,0.18);
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: default;
+      box-shadow: none;
+      transform: none;
+    }
+
+    .btn-primary:not(:disabled):hover {
+      transform: translateY(-1px);
+      box-shadow: 0 3px 12px rgba(0,0,0,0.24);
+    }
+
+    .btn-primary::before {
+      content: "⤓";
+      font-size: 13px;
+    }
+
+    .table-wrapper {
+      max-height: 260px;
+      overflow: auto;
+      border-radius: 14px;
+      border: 1px solid var(--cinza-medio);
+      background: rgba(255,255,255,0.9);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    thead {
+      position: sticky;
+      top: 0;
+      background: #fafafa;
+      z-index: 1;
+    }
+
+    th, td {
+      padding: 6px 8px;
+      border-bottom: 1px solid #eee;
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    th {
+      font-weight: 600;
+      color: #555;
+    }
+
+    tr:nth-child(even) td {
+      background: #fafafa;
+    }
+
+    /* Gráficos */
+
+    .chart-container {
+      position: relative;
+      width: 100%;
+      height: 240px;
+      margin-bottom: 6px;
+    }
+
+    .chart-container.tall {
+      height: 320px;
+    }
+
+    .chart-container-comp {
+      height: 320px;
+    }
+
+    .chart-container-area {
+      height: 260px;
+    }
+
+    .chart-container-evol {
+      height: 240px;
+    }
+
+    .chart-container-radar {
+      height: 360px;
+      margin-top: 10px;
+    }
+
+    .charts-stack-aluno {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 6px;
+    }
+
+    .small-text {
+      font-size: 11px;
+      color: #777;
+      margin-top: 2px;
+    }
+
+    .highlight {
+      font-weight: 600;
+      color: var(--vinho-escuro);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin-top: 6px;
+    }
+
+    .kpi-card {
+      border-radius: 14px;
+      padding: 8px 10px;
+      border: 1px solid rgba(255,255,255,0.9);
+      background: radial-gradient(circle at top left, #ffffff 0, #f9f5f7 45%, #f1e6ea 100%);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-height: 64px;
+      box-shadow: 0 3px 12px rgba(0,0,0,0.04);
+    }
+
+    .kpi-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #777;
+    }
+
+    .kpi-value {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--vinho-escuro);
+    }
+
+    .kpi-detail {
+      font-size: 11px;
+      color: #555;
+    }
+
+    .subcard-title {
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 3px;
+      color: var(--vinho-escuro);
+    }
+
+    .subcard-subtitle {
+      font-size: 11px;
+      color: #666;
+      margin-bottom: 6px;
+    }
+
+    .heatmap-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 11px;
+      align-items: center;
+    }
+
+    .heatmap-legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .heatmap-color-box {
+      width: 20px;
+      height: 20px;
+      border-radius: 3px;
+      border: 1px solid rgba(0,0,0,0.15);
+    }
+
+    .badge-quase {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      background: #fff3cd;
+      border: 1px solid #ffe08a;
+      color: #7a5c00;
+      font-weight: 500;
+    }
+
+    .badge-faixa-baixa {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      background: #f8d7da;
+      border: 1px solid #f5c2c7;
+      color: #842029;
+      font-weight: 500;
+    }
+
+    .badge-faixa-moderada {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      background: #fff9db;
+      border: 1px solid #ffeaa7;
+      color: #7a5c00;
+      font-weight: 500;
+    }
+
+    .search-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .search-row input[type="text"] {
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--cinza-medio);
+      font-size: 12px;
+      min-width: 220px;
+      background: #fff;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-title">
+      <h1>Dashboard Pedagógico – 3ª Etapa</h1>
+      <span>Análise automática do arquivo original de notas (XLSX)</span>
+    </div>
+    <div class="topbar-right">
+      Hercules Avancini
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Importação do arquivo -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Fonte de dados</div>
+          <div class="card-subtitle">Selecione o arquivo Excel no padrão utilizado (ex.: “Cópia de 3 etapa.xlsx”)</div>
+        </div>
+        <div class="badge">Leitura automática · XLSX</div>
+      </div>
+
+      <div class="file-input-row">
+        <input type="file" id="fileInput" accept=".xlsx,.xls" />
+        <span class="small-text">O sistema reconstruirá automaticamente as colunas (disciplinas, etapas, resultado).</span>
+      </div>
+
+      <div class="metrics-row" id="summaryMetrics" style="display:none;margin-top:10px;">
+        <div class="metric-pill">
+          Alunos carregados: <span class="value" id="metricAlunos">0</span>
+        </div>
+        <div class="metric-pill">
+          Componentes curriculares: <span class="value" id="metricDisciplinas">0</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Navegação em Abas -->
+    <div class="tab-nav-wrapper">
+      <div class="tab-nav" id="mainTabs">
+        <button class="tab-button active" data-target="tab-geral">
+          <span class="dot"></span> Visão geral
+        </button>
+        <button class="tab-button" data-target="tab-alunos">
+          <span class="dot"></span> Alunos
+        </button>
+        <button class="tab-button" data-target="tab-alertas">
+          <span class="dot"></span> Alertas
+        </button>
+        <button class="tab-button" data-target="tab-mapas">
+          <span class="dot"></span> Mapas &amp; Tabelas
+        </button>
+      </div>
+    </div>
+
+    <!-- ABA 1: VISÃO GERAL DA TURMA -->
+    <div id="tab-geral" class="tab-panel active">
+      <!-- KPIs -->
+      <section class="card" id="kpiSection" style="display:none;">
+        <div class="card-header">
+          <div>
+            <div class="card-title">1. Dados gerais da turma (visão macro — KPIs)</div>
+            <div class="card-subtitle">
+              Indicadores consolidados a partir da média global de Resultado por aluno.
+            </div>
+          </div>
+          <button id="btnRelatorioTurma" class="btn-primary" disabled>
+            Relatório da turma (PDF)
+          </button>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Quantidade de estudantes</div>
+            <div class="kpi-value" id="kpiTotalAlunos">0</div>
+            <div class="kpi-detail">Total de alunos com dados válidos de resultado.</div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-label">Componentes curriculares</div>
+            <div class="kpi-value" id="kpiTotalComponentes">0</div>
+            <div class="kpi-detail">Número de componentes com nota de Resultado registrada.</div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-label">Alunos abaixo da meta</div>
+            <div class="kpi-value" id="kpiAbaixo60">0 alunos · 0,0%</div>
+            <div class="kpi-detail">
+              Considerando a média global de Resultado em todos os componentes.
+            </div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-label">Alunos entre meta e meta+10</div>
+            <div class="kpi-value" id="kpiEntre60e70">0 alunos · 0,0%</div>
+            <div class="kpi-detail">
+              Faixa intermediária: entre a meta definida e 10 pontos acima.
+            </div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-label">Alunos acima de meta+10</div>
+            <div class="kpi-value" id="kpiAcima70">0 alunos · 0,0%</div>
+            <div class="kpi-detail">
+              Desempenho satisfatório: pelo menos 10 pontos acima da meta.
+            </div>
+          </div>
+        </div>
+
+        <div class="select-row" style="margin-top:8px;">
+          <label for="inputMeta">Meta mínima (pontos):</label>
+          <input
+            type="number"
+            id="inputMeta"
+            value="300"
+            min="0"
+            max="300"
+            step="1"
+            style="width:80px;padding:4px 8px;border-radius:999px;border:1px solid var(--cinza-medio);font-size:12px;"
+          />
+          <span class="small-text">
+            A meta é utilizada nas classificações (abaixo da meta, entre meta e meta+10, acima de meta+10), nos alertas e nas linhas de referência dos gráficos.
+          </span>
+        </div>
+      </section>
+
+      <!-- Distribuição -->
+      <section class="card" id="distribuicaoSection" style="display:none;">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Distribuição por faixas de média global</div>
+            <div class="card-subtitle">
+              Quantidade de alunos por faixa de média global de Resultado (com base na meta configurada).
+            </div>
+          </div>
+        </div>
+        <div class="chart-container">
+          <canvas id="chartDistribuicao"></canvas>
+        </div>
+        <div class="small-text">
+          Passe o mouse sobre as barras para visualizar a proporção de alunos em cada faixa de desempenho.
+        </div>
+      </section>
+
+      <!-- Ranking -->
+      <section class="card" id="rankingSection" style="display:none;">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Ranking geral dos alunos</div>
+            <div class="card-subtitle">
+              Ordenação pela média global de Resultado, com comparação à média da turma.
+            </div>
+          </div>
+        </div>
+        <div class="chart-container tall">
+          <canvas id="chartRanking"></canvas>
+        </div>
+        <div class="small-text">
+          Cada barra representa a média global de Resultado de um aluno. A linha da turma permite a comparação imediata.
+        </div>
+      </section>
+
+      <!-- Evolução da turma por etapa -->
+      <section class="card" id="evolucaoTurmaSection" style="display:none;">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Evolução da média da turma por etapa</div>
+            <div class="card-subtitle">
+              Média aproximada da turma nas Etapas 1, 2, 3 e Resultado, considerando todos os componentes com notas registradas.
+            </div>
+          </div>
+        </div>
+        <div class="chart-container">
+          <canvas id="chartEvolucaoTurma"></canvas>
+        </div>
+        <div class="small-text">
+          Esse gráfico permite identificar se a turma, como um todo, apresentou trajetória de melhora, estabilidade ou queda ao longo do ano letivo.
+        </div>
+      </section>
+    </div>
+
+    <!-- ABA 2: ALUNOS E ANÁLISES -->
+    <div id="tab-alunos" class="tab-panel">
+      <div class="grid">
+        <!-- Coluna esquerda: lista + radar abaixo da tabela -->
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Alunos e resultados gerais</div>
+              <div class="card-subtitle">
+                Selecione um aluno para detalhar o desempenho por componente e por área do conhecimento.
+              </div>
+            </div>
+          </div>
+
+          <div class="select-row">
+            <label for="selectAluno">Aluno:</label>
+            <select id="selectAluno" disabled>
+              <option value="">Carregue um arquivo primeiro.</option>
+            </select>
+            <button id="btnExportarPdf" class="btn-primary" disabled>
+              Exportar ficha em PDF
+            </button>
+            <button id="btnExportarGraficosAlunos" class="btn-primary" disabled>
+              Exportar gráficos (PDF)
+            </button>
+          </div>
+
+          <div class="table-wrapper">
+            <table id="tabelaAlunos">
+              <thead>
+                <tr>
+                  <th>Nome</th>
+                  <th>Componentes com Resultado</th>
+                  <th>Média Global (Resultado)</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="small-text">
+            A tabela resume, para cada aluno, em quantos componentes há nota de Resultado e a respectiva média global.
+          </div>
+
+          <!-- Gráfico radar abaixo da tabela -->
+          <div class="chart-container chart-container-radar">
+            <canvas id="chartRadar"></canvas>
+          </div>
+          <div class="small-text">
+            Gráfico Radar – <span class="highlight">desempenho por componente curricular (turma x aluno)</span>,
+            com círculo de referência na meta e cores alinhadas ao padrão visual do painel.
+          </div>
+        </section>
+
+        <!-- Coluna direita: pilha de gráficos comparativos -->
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Análises comparativas (Aluno x Turma)</div>
+              <div class="card-subtitle">
+                Gráficos comparando o aluno selecionado com a média da turma, por componente, por área e ao longo das etapas.
+              </div>
+            </div>
+          </div>
+
+          <div class="select-row">
+            <label for="filtroArea">Filtro por área do conhecimento:</label>
+            <select id="filtroArea">
+              <option value="todas">Todas as áreas</option>
+              <option value="Linguagens e Códigos">Linguagens e Códigos</option>
+              <option value="Matemática">Matemática</option>
+              <option value="Ciências da Natureza">Ciências da Natureza</option>
+              <option value="Ciências Humanas">Ciências Humanas</option>
+            </select>
+          </div>
+
+          <div class="charts-stack-aluno">
+            <div>
+              <div class="chart-container chart-container-comp">
+                <canvas id="chartBarras"></canvas>
+              </div>
+              <div class="small-text">
+                Gráfico de colunas – <span class="highlight">Média da turma x Nota do aluno por componente curricular</span>,
+                com linha de meta ajustável.
+              </div>
+            </div>
+
+            <div>
+              <div class="chart-container chart-container-area">
+                <canvas id="chartAreas"></canvas>
+              </div>
+              <div class="small-text">
+                Gráfico – <span class="highlight">Média da turma x Nota do aluno por área do conhecimento</span>,
+                com linha de meta ajustável.
+              </div>
+            </div>
+
+            <div>
+              <div class="chart-container chart-container-evol">
+                <canvas id="chartEvolucaoAluno"></canvas>
+              </div>
+              <div class="small-text">
+                Evolução da média global de <span class="highlight">Etapa 1, Etapa 2, Etapa 3 e Resultado</span> –
+                comparação entre o aluno e a turma.
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- ABA 3: ALERTAS E RISCOS -->
+    <div id="tab-alertas" class="tab-panel">
+      <section class="card" id="alertaSection" style="display:none;">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Lista de alunos em alerta</div>
+            <div class="card-subtitle">
+              Alunos com média global abaixo da meta ou entre meta e meta+10, com número de componentes críticos, área mais vulnerável e índice de risco.
+            </div>
+          </div>
+        </div>
+
+        <div class="select-row">
+          <label for="filtroAlerta">Faixa de média global:</label>
+          <select id="filtroAlerta">
+            <option value="todos">Todos os alunos em alerta</option>
+            <option value="abaixo60">Abaixo da meta</option>
+            <option value="entre60e70">Entre meta e meta+10</option>
+          </select>
+
+          <label for="filtroComps">Componentes abaixo da meta:</label>
+          <select id="filtroComps">
+            <option value="todos">Todos</option>
+            <option value="1mais">1 ou mais</option>
+            <option value="2mais">2 ou mais</option>
+            <option value="3mais">3 ou mais</option>
+          </select>
+        </div>
+
+        <div class="table-wrapper" style="max-height:260px;">
+          <table id="tabelaAlunosAlerta">
+            <thead>
+              <tr>
+                <th>Aluno</th>
+                <th>Média global</th>
+                <th>Faixa</th>
+                <th>Componentes &lt; meta</th>
+                <th>Área mais crítica</th>
+                <th>Índice de risco</th>
+                <th>Indicadores</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <div class="small-text" id="topRiscoResumo" style="margin-top:6px;"></div>
+
+        <div class="small-text" style="margin-top:6px;">
+          • Alunos com mais componentes abaixo da meta e com áreas críticas bem definidas devem ser priorizados em planos de intervenção.<br/>
+          • O selo <span class="badge-quase">Quase atingindo</span> indica alunos muito próximos de alcançar a meta em pelo menos um componente (poucos pontos abaixo).
+        </div>
+      </section>
+    </div>
+
+    <!-- ABA 4: MAPAS E TABELAS -->
+    <div id="tab-mapas" class="tab-panel">
+      <!-- Heatmap -->
+      <section class="card" id="heatmapSection" style="display:none;">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Mapa de calor – Aluno x Componente curricular</div>
+            <div class="card-subtitle">
+              Linhas = alunos · Colunas = componentes curriculares · Cores = faixa de nota (com base na meta).
+            </div>
+          </div>
+        </div>
+
+        <div class="small-text" style="margin-bottom:6px;">
+          O filtro de área do conhecimento (na aba <strong>Alunos</strong>) também afeta este mapa de calor, permitindo focar em áreas específicas.
+        </div>
+
+        <div class="heatmap-legend">
+          <span>Legenda:</span>
+          <span class="heatmap-legend-item">
+            <span class="heatmap-color-box" style="background:#f8b4b4;"></span> Nota &lt; meta
+          </span>
+          <span class="heatmap-legend-item">
+            <span class="heatmap-color-box" style="background:#ffeaa7;"></span> Entre meta e meta+10
+          </span>
+          <span class="heatmap-legend-item">
+            <span class="heatmap-color-box" style="background:#b8e994;"></span> ≥ meta+10
+          </span>
+          <span class="heatmap-legend-item">
+            <span class="heatmap-color-box" style="background:#f2f2f2;"></span> Sem nota
+          </span>
+        </div>
+
+        <div class="table-wrapper" style="max-height:320px;">
+          <table id="tabelaHeatmap">
+            <thead></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <div class="small-text">
+          Linhas muito vermelhas/amarelas indicam <strong>alunos com dificuldades generalizadas</strong>.<br/>
+          Colunas muito vermelhas/amarelas indicam <strong>componentes curriculares críticos para a turma</strong>.
+        </div>
+      </section>
+
+      <!-- Tabelas consolidadas -->
+      <section class="card" id="tabelasSection" style="display:none;">
+        <div class="card-header">
+          <div>
+            <div class="card-title">3. Tabelas consolidadas para leitura rápida</div>
+            <div class="card-subtitle">
+              Médias consolidadas por componente curricular e por área do conhecimento, com comparação turma x aluno.
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-1-1">
+          <section>
+            <div class="subcard-title">Médias por componente curricular</div>
+            <div class="subcard-subtitle">
+              Nota do aluno selecionado, média da turma e diferença (Aluno − Turma) em pontos.
+            </div>
+            <div class="table-wrapper" style="max-height:260px;">
+              <table id="tabelaComponentesConsolidados">
+                <thead>
+                  <tr>
+                    <th>Componente curricular</th>
+                    <th>Aluno (Resultado)</th>
+                    <th>Turma (Resultado)</th>
+                    <th>Diferença</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section>
+            <div class="subcard-title">Médias por área do conhecimento</div>
+            <div class="subcard-subtitle">
+              Nota média do aluno e da turma em cada área, considerando os componentes associados.
+            </div>
+            <div class="table-wrapper" style="max-height:260px;">
+              <table id="tabelaAreasConsolidadas">
+                <thead>
+                  <tr>
+                    <th>Área do conhecimento</th>
+                    <th>Aluno</th>
+                    <th>Turma</th>
+                    <th>Diferença</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <div class="small-text" id="textoAnaliseAluno" style="margin-top:8px;"></div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    let alunos = [];
+    let disciplinas = [];
+    let headers = [];
+    let chartBarras = null;
+    let chartRadar = null;
+    let chartAreas = null;
+    let chartRanking = null;
+    let chartDistribuicao = null;
+    let chartEvolucaoAluno = null;
+    let chartEvolucaoTurma = null;
+    let alertaAlunos = [];
+    let filtroAreaAtual = "todas";
+    let meta = 300; // meta mínima configurável (padrão 300 pontos)
+
+    // ---- Navegação por Abas ----
+    (function initTabs() {
+      const buttons = document.querySelectorAll(".tab-button");
+      const panels = document.querySelectorAll(".tab-panel");
+
+      buttons.forEach(btn => {
+        btn.addEventListener("click", () => {
+          const target = btn.getAttribute("data-target");
+          buttons.forEach(b => b.classList.remove("active"));
+          panels.forEach(p => p.classList.remove("active"));
+          btn.classList.add("active");
+          const panel = document.getElementById(target);
+          if (panel) panel.classList.add("active");
+        });
+      });
+    })();
+
+    function isEmptyCell(value) {
+      return value === undefined || value === null || value.toString().trim() === "";
+    }
+
+    function mapDisciplinaToArea(disciplina) {
+      if (!disciplina) return null;
+      const nome = disciplina.toString().toLowerCase();
+
+      // Linguagens e Códigos
+      if (
+        nome.includes("portugu") ||
+        nome.includes("língua portuguesa") ||
+        nome.includes("lingua portuguesa") ||
+        nome.includes("arte") ||
+        nome.includes("liter") ||
+        nome.includes("ingl") ||
+        nome.includes("redação") ||
+        nome.includes("redacao") ||
+        nome.includes("educação física") ||
+        nome.includes("educacao fisica") ||
+        nome.includes("ed. física") ||
+        nome.includes("ed. fisica") ||
+        nome.includes("escrita criativa")
+      ) return "Linguagens e Códigos";
+
+      // Matemática
+      if (nome.includes("matem")) return "Matemática";
+
+      // Ciências da Natureza – Biologia, Física, Química
+      if (
+        nome.includes("biologia") || nome.includes("biolog") ||
+        nome.includes("física")  || nome.includes("fisica") || nome.includes("fisic") ||
+        nome.includes("química") || nome.includes("quimica") || nome.includes("quim")
+      ) return "Ciências da Natureza";
+
+      // Ciências Humanas
+      if (nome.includes("hist") || nome.includes("geogr") || nome.includes("filos") || nome.includes("socio"))
+        return "Ciências Humanas";
+
+      return null;
+    }
+
+    function construirCabecalhos(linhaTopo, linhaSub) {
+      const cabecalhos = [];
+      const indicesColunas = [];
+      let ultimaDisciplina = null;
+
+      for (let c = 0; c < linhaSub.length; c++) {
+        if (c === 0) {
+          cabecalhos.push("NOME");
+          indicesColunas.push(0);
+          continue;
+        }
+
+        let topo = linhaTopo[c];
+        if (!isEmptyCell(topo)) {
+          ultimaDisciplina = topo.toString().trim();
+        }
+
+        if (!ultimaDisciplina) continue;
+
+        const sub = isEmptyCell(linhaSub[c]) ? "" : linhaSub[c].toString().replace(/\n/g, " ").trim();
+        if (!sub) continue;
+
+        let etapa;
+        const subLower = sub.toLowerCase();
+
+        if (subLower.includes("1a etapa")) etapa = "Etapa 1";
+        else if (subLower.includes("2a etapa")) etapa = "Etapa 2";
+        else if (subLower.includes("3a etapa")) etapa = "Etapa 3";
+        else if (subLower.includes("resultado")) etapa = "Resultado";
+        else etapa = sub;
+
+        const nomeColuna = `${ultimaDisciplina} - ${etapa}`;
+        cabecalhos.push(nomeColuna);
+        indicesColunas.push(c);
+      }
+
+      return { cabecalhos, indicesColunas };
+    }
+
+    function calcularMediaGlobalAluno(aluno) {
+      let soma = 0;
+      let cont = 0;
+
+      disciplinas.forEach(disc => {
+        const chaveRes = `${disc} - Resultado`;
+        const valor = aluno[chaveRes];
+        if (typeof valor === "number") {
+          soma += valor;
+          cont++;
+        }
+      });
+
+      if (cont === 0) return null;
+      return soma / cont;
+    }
+
+    // Médias por etapa para um aluno
+    function calcularMediasEtapasPorAluno(aluno) {
+      const etapas = ["Etapa 1", "Etapa 2", "Etapa 3", "Resultado"];
+      const resultado = {};
+      etapas.forEach(etapa => {
+        let soma = 0;
+        let cont = 0;
+        disciplinas.forEach(disc => {
+          const chave = `${disc} - ${etapa}`;
+          const val = aluno[chave];
+          if (typeof val === "number") {
+            soma += val;
+            cont++;
+          }
+        });
+        resultado[etapa] = cont > 0 ? soma / cont : null;
+      });
+      return resultado;
+    }
+
+    // Médias por etapa para a turma (média das médias dos alunos)
+    function calcularMediasEtapasTurma() {
+      const etapas = ["Etapa 1", "Etapa 2", "Etapa 3", "Resultado"];
+      const somaEtapa = { "Etapa 1": 0, "Etapa 2": 0, "Etapa 3": 0, "Resultado": 0 };
+      const contEtapa = { "Etapa 1": 0, "Etapa 2": 0, "Etapa 3": 0, "Resultado": 0 };
+
+      alunos.forEach(a => {
+        const mediasAlunoEtapas = calcularMediasEtapasPorAluno(a);
+        etapas.forEach(etapa => {
+          const m = mediasAlunoEtapas[etapa];
+          if (typeof m === "number") {
+            somaEtapa[etapa] += m;
+            contEtapa[etapa] += 1;
+          }
+        });
+      });
+
+      const mediasTurma = {};
+      etapas.forEach(etapa => {
+        mediasTurma[etapa] = contEtapa[etapa] > 0 ? somaEtapa[etapa] / contEtapa[etapa] : null;
+      });
+      return mediasTurma;
+    }
+
+    // Leitura do arquivo
+    document.getElementById("fileInput").addEventListener("change", function (event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const data = new Uint8Array(e.target.result);
+        const workbook = XLSX.read(data, { type: "array" });
+
+        const firstSheetName = workbook.SheetNames[0];
+        const sheet = workbook.Sheets[firstSheetName];
+
+        const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, blankrows: false });
+
+        if (!rows || rows.length < 3) {
+          alert("Arquivo com estrutura insuficiente (menos de 3 linhas).");
+          return;
+        }
+
+        const linhaTopo = rows[0];
+        const linhaSub = rows[1];
+
+        const { cabecalhos, indicesColunas } = construirCabecalhos(linhaTopo, linhaSub);
+        headers = cabecalhos;
+
+        alunos = [];
+        for (let r = 2; r < rows.length; r++) {
+          const row = rows[r];
+          if (!row) continue;
+
+          const obj = {};
+          for (let i = 0; i < headers.length; i++) {
+            const colIndex = indicesColunas[i];
+            const header = headers[i];
+
+            const raw = row[colIndex];
+            if (header === "NOME") {
+              obj["NOME"] = isEmptyCell(raw) ? "" : raw.toString().trim();
+            } else {
+              if (isEmptyCell(raw)) {
+                obj[header] = null;
+              } else {
+                let val = raw;
+                if (typeof val === "string") val = val.replace(",", ".");
+                const num = parseFloat(val);
+                obj[header] = isNaN(num) ? null : num;
+              }
+            }
+          }
+          if (obj["NOME"] && obj["NOME"].trim() !== "") {
+            alunos.push(obj);
+          }
+        }
+
+        if (alunos.length === 0) {
+          alert("Nenhum aluno válido encontrado. Verifique o arquivo.");
+          return;
+        }
+
+        const setDisciplinas = new Set();
+        headers.forEach(h => {
+          if (h === "NOME") return;
+          const partes = h.split(" - ");
+          if (partes.length < 2) return;
+          const disciplina = partes[0].trim();
+          const etapa = partes[1].trim();
+          if (etapa.toLowerCase() === "resultado") setDisciplinas.add(disciplina);
+        });
+        disciplinas = Array.from(setDisciplinas);
+
+        atualizarResumo();
+        preencherSelectAlunos();
+        preencherTabelaAlunos();
+        atualizarKpis();
+        atualizarRankingTurma();
+        calcularResumoAlertaAlunos();
+        gerarHeatmapAlunoComponente();
+        atualizarEvolucaoTurma();
+
+        const select = document.getElementById("selectAluno");
+        if (select.options.length > 0) {
+          select.selectedIndex = 0;
+          atualizarGraficos(select.value);
+        }
+
+        const btnTurma = document.getElementById("btnRelatorioTurma");
+        if (btnTurma) btnTurma.disabled = false;
+      };
+
+      reader.readAsArrayBuffer(file);
+    });
+
+    function atualizarResumo() {
+      const metricAlunos = document.getElementById("metricAlunos");
+      const metricDisciplinas = document.getElementById("metricDisciplinas");
+      const summary = document.getElementById("summaryMetrics");
+
+      metricAlunos.textContent = alunos.length.toString();
+      metricDisciplinas.textContent = disciplinas.length.toString();
+      summary.style.display = "flex";
+    }
+
+    function atualizarKpis() {
+      const total = alunos.length;
+      const totalDisciplinas = disciplinas.length;
+
+      let abaixoMeta = 0;
+      let entreMetaMeta10 = 0;
+      let acimaMeta10 = 0;
+
+      const limBaixo = meta;
+      const limInter = meta + 10;
+
+      alunos.forEach(a => {
+        const media = calcularMediaGlobalAluno(a);
+        if (media === null) return;
+
+        if (media < limBaixo) abaixoMeta++;
+        else if (media < limInter) entreMetaMeta10++;
+        else acimaMeta10++;
+      });
+
+      document.getElementById("kpiSection").style.display = "block";
+
+      document.getElementById("kpiTotalAlunos").textContent = total.toString();
+      document.getElementById("kpiTotalComponentes").textContent = totalDisciplinas.toString();
+
+      function formatNumPerc(num) {
+        if (total === 0) return "0 alunos · 0,0%";
+        const perc = (num * 100 / total).toFixed(1).replace(".", ",");
+        const plural = num === 1 ? "aluno" : "alunos";
+        return `${num} ${plural} · ${perc}%`;
+      }
+
+      document.getElementById("kpiAbaixo60").textContent = formatNumPerc(abaixoMeta);
+      document.getElementById("kpiEntre60e70").textContent = formatNumPerc(entreMetaMeta10);
+      document.getElementById("kpiAcima70").textContent = formatNumPerc(acimaMeta10);
+
+      atualizarDistribuicao(abaixoMeta, entreMetaMeta10, acimaMeta10, total);
+    }
+
+    function atualizarDistribuicao(abaixoMeta, entreMetaMeta10, acimaMeta10, totalAlunos) {
+      const sec = document.getElementById("distribuicaoSection");
+      if (totalAlunos === 0) {
+        sec.style.display = "none";
+        if (chartDistribuicao) {
+          chartDistribuicao.destroy();
+          chartDistribuicao = null;
+        }
+        return;
+      }
+
+      sec.style.display = "block";
+
+      const ctx = document.getElementById("chartDistribuicao").getContext("2d");
+      if (chartDistribuicao) chartDistribuicao.destroy();
+
+      chartDistribuicao = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: ["Abaixo da meta", "Entre meta e meta+10", "Acima de meta+10"],
+          datasets: [
+            {
+              label: "Quantidade de alunos",
+              data: [abaixoMeta, entreMetaMeta10, acimaMeta10],
+              barThickness: 23,
+              maxBarThickness: 23
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: function (ctx) {
+                  const valor = ctx.parsed.y;
+                  const perc = totalAlunos > 0
+                    ? (valor * 100 / totalAlunos).toFixed(1).replace(".", ",") + "%"
+                    : "0,0%";
+                  const plural = valor === 1 ? " aluno" : " alunos";
+                  return `${valor}${plural} (${perc})`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: { stacked: false },
+            y: {
+              stacked: false,
+              beginAtZero: true,
+              ticks: { precision: 0 }
+            }
+          }
+        }
+      });
+    }
+
+    function atualizarRankingTurma() {
+      const secRanking = document.getElementById("rankingSection");
+      const mediasAlunos = [];
+
+      alunos.forEach(a => {
+        const media = calcularMediaGlobalAluno(a);
+        if (media !== null) mediasAlunos.push({ nome: a["NOME"], media });
+      });
+
+      if (mediasAlunos.length === 0) {
+        secRanking.style.display = "none";
+        if (chartRanking) {
+          chartRanking.destroy();
+          chartRanking = null;
+        }
+        return;
+      }
+
+      mediasAlunos.sort((a, b) => b.media - a.media);
+
+      const labels = mediasAlunos.map(x => x.nome);
+      const dadosAlunos = mediasAlunos.map(x => x.media);
+
+      const mediaGeralTurma =
+        mediasAlunos.reduce((acc, x) => acc + x.media, 0) / mediasAlunos.length;
+
+      const dadosTurma = labels.map(() => mediaGeralTurma);
+
+      const ctx = document.getElementById("chartRanking").getContext("2d");
+      if (chartRanking) chartRanking.destroy();
+
+      chartRanking = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [
+            { label: "Média global do aluno", data: dadosAlunos },
+            { label: "Média geral da turma", data: dadosTurma }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: "top" },
+            tooltip: {
+              callbacks: {
+                label: function (ctx) {
+                  const label = ctx.dataset.label || "";
+                  const value = ctx.parsed.y;
+                  if (value === null || value === undefined) return label + ": -";
+                  return label + ": " + value.toFixed(1).replace(".", ",");
+                }
+              }
+            }
+          },
+          scales: {
+            y: { beginAtZero: true, suggestedMax: 300 },
+            x: {
+              ticks: {
+                autoSkip: true,
+                maxRotation: 45,
+                minRotation: 0
+              }
+            }
+          }
+        }
+      });
+
+      secRanking.style.display = "block";
+    }
+
+    function atualizarEvolucaoTurma() {
+      const sec = document.getElementById("evolucaoTurmaSection");
+      if (!alunos.length) {
+        sec.style.display = "none";
+        if (chartEvolucaoTurma) {
+          chartEvolucaoTurma.destroy();
+          chartEvolucaoTurma = null;
+        }
+        return;
+      }
+
+      const mediasTurma = calcularMediasEtapasTurma();
+      const labels = ["Etapa 1", "Etapa 2", "Etapa 3", "Resultado"];
+      const dados = labels.map(etapa => mediasTurma[etapa]);
+
+      if (dados.every(v => v === null)) {
+        sec.style.display = "none";
+        if (chartEvolucaoTurma) {
+          chartEvolucaoTurma.destroy();
+          chartEvolucaoTurma = null;
+        }
+        return;
+      }
+
+      const ctx = document.getElementById("chartEvolucaoTurma").getContext("2d");
+      if (chartEvolucaoTurma) chartEvolucaoTurma.destroy();
+
+      chartEvolucaoTurma = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels,
+          datasets: [
+            {
+              label: "Média da turma",
+              data: dados
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: "top" },
+            tooltip: {
+              callbacks: {
+                label: function (ctx) {
+                  const value = ctx.parsed.y;
+                  if (value === null || value === undefined) return "Média da turma: -";
+                  return "Média da turma: " + value.toFixed(1).replace(".", ",");
+                }
+              }
+            }
+          },
+          scales: {
+            y: { beginAtZero: true, suggestedMax: 300 }
+          }
+        }
+      });
+
+      sec.style.display = "block";
+    }
+
+    function preencherSelectAlunos() {
+      const select = document.getElementById("selectAluno");
+      select.innerHTML = "";
+      alunos.forEach(a => {
+        const opt = document.createElement("option");
+        opt.value = a["NOME"];
+        opt.textContent = a["NOME"];
+        select.appendChild(opt);
+      });
+      select.disabled = false;
+
+      const btnPdf = document.getElementById("btnExportarPdf");
+      if (btnPdf) btnPdf.disabled = false;
+
+      const btnGraficos = document.getElementById("btnExportarGraficosAlunos");
+      if (btnGraficos) btnGraficos.disabled = false;
+
+      select.addEventListener("change", () => {
+        atualizarGraficos(select.value);
+      });
+    }
+
+    function getFilteredDisciplinas(area) {
+      if (!area || area === "todas") return disciplinas.slice();
+      return disciplinas.filter(d => mapDisciplinaToArea(d) === area);
+    }
+
+    function aplicarFiltroAlunos() {
+      const input = document.getElementById("buscaAluno");
+      if (!input) return;
+      const termo = input.value.toLowerCase().trim();
+      const linhas = document.querySelectorAll("#tabelaAlunos tbody tr");
+
+      linhas.forEach(tr => {
+        const nome = (tr.cells[0]?.textContent || "").toLowerCase();
+        tr.style.display = nome.includes(termo) ? "" : "none";
+      });
+    }
+
+    function preencherTabelaAlunos() {
+      const tbody = document.querySelector("#tabelaAlunos tbody");
+      tbody.innerHTML = "";
+
+      alunos.forEach(a => {
+        const media = calcularMediaGlobalAluno(a);
+        let cont = 0;
+
+        disciplinas.forEach(disc => {
+          const chaveRes = `${disc} - Resultado`;
+          const valor = a[chaveRes];
+          if (typeof valor === "number") cont++;
+        });
+
+        const tr = document.createElement("tr");
+        const tdNome = document.createElement("td");
+        const tdComp = document.createElement("td");
+        const tdMedia = document.createElement("td");
+
+        tdNome.textContent = a["NOME"];
+        tdComp.textContent = cont.toString();
+        tdMedia.textContent = media !== null ? media.toFixed(1).replace(".", ",") : "-";
+
+        tr.addEventListener("click", () => {
+          const select = document.getElementById("selectAluno");
+          if (!select) return;
+          select.value = a["NOME"];
+          atualizarGraficos(a["NOME"]);
+        });
+
+        tr.appendChild(tdNome);
+        tr.appendChild(tdComp);
+        tr.appendChild(tdMedia);
+        tbody.appendChild(tr);
+      });
+
+      aplicarFiltroAlunos();
+    }
+
+    const campoBusca = document.getElementById("buscaAluno");
+    if (campoBusca) {
+      campoBusca.addEventListener("input", aplicarFiltroAlunos);
+    }
+
+    function calcularMediaTurmaPorDisciplina() {
+      const medias = {};
+      disciplinas.forEach(disc => {
+        const chaveRes = `${disc} - Resultado`;
+        let soma = 0;
+        let cont = 0;
+        alunos.forEach(a => {
+          const val = a[chaveRes];
+          if (typeof val === "number") {
+            soma += val;
+            cont++;
+          }
+        });
+        medias[disc] = cont > 0 ? soma / cont : null;
+      });
+      return medias;
+    }
+
+    function calcularMediasPorArea(nomeAluno, areaFiltro) {
+      const aluno = alunos.find(a => a["NOME"] === nomeAluno);
+      if (!aluno) return { labels: [], dadosAluno: [], dadosTurma: [] };
+
+      const areasOrdem = [
+        "Linguagens e Códigos",
+        "Matemática",
+        "Ciências da Natureza",
+        "Ciências Humanas"
+      ];
+
+      const somaAluno = {};
+      const contAluno = {};
+      const somaTurma = {};
+      const contTurma = {};
+
+      disciplinas.forEach(disc => {
+        const area = mapDisciplinaToArea(disc);
+        if (!area) return;
+
+        const chaveRes = `${disc} - Resultado`;
+
+        const valAluno = aluno[chaveRes];
+        if (typeof valAluno === "number") {
+          if (!(area in somaAluno)) { somaAluno[area] = 0; contAluno[area] = 0; }
+          somaAluno[area] += valAluno;
+          contAluno[area] += 1;
+        }
+
+        alunos.forEach(a => {
+          const valTurma = a[chaveRes];
+          if (typeof valTurma === "number") {
+            if (!(area in somaTurma)) { somaTurma[area] = 0; contTurma[area] = 0; }
+            somaTurma[area] += valTurma;
+            contTurma[area] += 1;
+          }
+        });
+      });
+
+      const labels = [];
+      const dadosAluno = [];
+      const dadosTurma = [];
+
+      areasOrdem.forEach(area => {
+        if (!(area in somaTurma)) return;
+        if (areaFiltro && areaFiltro !== "todas" && area !== areaFiltro) return;
+
+        labels.push(area);
+        const mediaAluno =
+          area in somaAluno && contAluno[area] > 0
+            ? somaAluno[area] / contAluno[area]
+            : null;
+        const mediaTurma =
+          contTurma[area] > 0 ? somaTurma[area] / contTurma[area] : null;
+
+        dadosAluno.push(mediaAluno);
+        dadosTurma.push(mediaTurma);
+      });
+
+      return { labels, dadosAluno, dadosTurma };
+    }
+
+    function corParaNota(valor) {
+      if (typeof valor !== "number") return "#f2f2f2";
+      if (valor < meta) return "#f8b4b4";
+      if (valor < meta + 10) return "#ffeaa7";
+      return "#b8e994";
+    }
+
+    function gerarHeatmapAlunoComponente() {
+      const sec = document.getElementById("heatmapSection");
+      const tabela = document.getElementById("tabelaHeatmap");
+      const thead = tabela.querySelector("thead");
+      const tbody = tabela.querySelector("tbody");
+
+      if (!alunos.length || !disciplinas.length) {
+        sec.style.display = "none";
+        return;
+      }
+
+      const disciplinasVisiveis = getFilteredDisciplinas(filtroAreaAtual);
+      if (!disciplinasVisiveis.length) {
+        sec.style.display = "none";
+        return;
+      }
+
+      thead.innerHTML = "";
+      const trHead = document.createElement("tr");
+      const thAluno = document.createElement("th");
+      thAluno.textContent = "Aluno";
+      trHead.appendChild(thAluno);
+
+      disciplinasVisiveis.forEach(disc => {
+        const th = document.createElement("th");
+        th.textContent = disc;
+        trHead.appendChild(th);
+      });
+      thead.appendChild(trHead);
+
+      tbody.innerHTML = "";
+      alunos.forEach(a => {
+        const tr = document.createElement("tr");
+        const tdNome = document.createElement("td");
+        tdNome.textContent = a["NOME"];
+        tr.appendChild(tdNome);
+
+        disciplinasVisiveis.forEach(disc => {
+          const chaveRes = `${disc} - Resultado`;
+          const val = a[chaveRes];
+          const td = document.createElement("td");
+
+          td.style.backgroundColor = corParaNota(val);
+          td.style.textAlign = "center";
+          td.style.fontSize = "11px";
+
+          if (typeof val === "number") {
+            td.textContent = val.toFixed(1).replace(".", ",");
+          } else {
+            td.textContent = "-";
+          }
+
+          tr.appendChild(td);
+        });
+
+        tbody.appendChild(tr);
+      });
+
+      sec.style.display = "block";
+    }
+
+    function obterAreaMaisCriticaAluno(aluno) {
+      const somaArea = {};
+      const contArea = {};
+
+      disciplinas.forEach(disc => {
+        const area = mapDisciplinaToArea(disc);
+        if (!area) return;
+
+        const chaveRes = `${disc} - Resultado`;
+        const val = aluno[chaveRes];
+        if (typeof val === "number") {
+          if (!(area in somaArea)) { somaArea[area] = 0; contArea[area] = 0; }
+          somaArea[area] += val;
+          contArea[area] += 1;
+        }
+      });
+
+      let areaCritica = null;
+      let menorMedia = Infinity;
+
+      Object.keys(somaArea).forEach(area => {
+        const media = somaArea[area] / contArea[area];
+        if (media < menorMedia) {
+          menorMedia = media;
+          areaCritica = area;
+        }
+      });
+
+      return areaCritica || "-";
+    }
+
+    function contarComponentesAbaixo60(aluno) {
+      let cont = 0;
+      const lim = meta;
+      disciplinas.forEach(disc => {
+        const chaveRes = `${disc} - Resultado`;
+        const val = aluno[chaveRes];
+        if (typeof val === "number" && val < lim) cont++;
+      });
+      return cont;
+    }
+
+    function alunoQuaseAtingindo(aluno) {
+      let quase = false;
+      const limInf = Math.max(meta - 2, 0);
+      const limSup = meta;
+      disciplinas.forEach(disc => {
+        const chaveRes = `${disc} - Resultado`;
+        const val = aluno[chaveRes];
+        if (typeof val === "number" && val >= limInf && val < limSup) {
+          quase = true;
+        }
+      });
+      return quase;
+    }
+
+    function calcularResumoAlertaAlunos() {
+      alertaAlunos = [];
+      const limBaixo = meta;
+      const limInter = meta + 10;
+
+      alunos.forEach(a => {
+        const media = calcularMediaGlobalAluno(a);
+        if (media === null) return;
+
+        let faixa = null;
+        if (media < limBaixo) faixa = "abaixo60";
+        else if (media < limInter) faixa = "entre60e70";
+        else faixa = null;
+
+        if (!faixa) return;
+
+        const compsAbaixo60 = contarComponentesAbaixo60(a);
+        const areaCritica = obterAreaMaisCriticaAluno(a);
+        const quase = alunoQuaseAtingindo(a);
+
+        let risco = 0;
+        if (media < limBaixo) risco += 50;
+        else if (media < limInter) risco += 30;
+
+        risco += Math.min(compsAbaixo60 * 5, 20);
+        if (areaCritica && areaCritica !== "-") risco += 5;
+        if (media < limBaixo && !quase) risco += 5;
+        if (quase) risco = Math.max(risco - 5, 0);
+
+        if (risco > 100) risco = 100;
+
+        let nivel;
+        if (risco >= 70) nivel = "Alto";
+        else if (risco >= 40) nivel = "Moderado";
+        else nivel = "Baixo";
+
+        alertaAlunos.push({
+          nome: a["NOME"],
+          media,
+          faixa,
+          compsAbaixo60,
+          areaCritica,
+          quase,
+          risco,
+          nivel
+        });
+      });
+
+      const sec = document.getElementById("alertaSection");
+      if (alertaAlunos.length === 0) {
+        sec.style.display = "none";
+        return;
+      }
+
+      sec.style.display = "block";
+
+      const filtro = document.getElementById("filtroAlerta");
+      const filtroComps = document.getElementById("filtroComps");
+
+      filtro.onchange = function () {
+        renderizarTabelaAlerta(filtro.value, filtroComps.value);
+      };
+      filtroComps.onchange = function () {
+        renderizarTabelaAlerta(filtro.value, filtroComps.value);
+      };
+
+      renderizarTabelaAlerta(filtro.value || "todos", filtroComps.value || "todos");
+      atualizarTopRisco();
+    }
+
+    function atualizarTopRisco() {
+      const divTop = document.getElementById("topRiscoResumo");
+      if (!divTop) return;
+
+      if (!alertaAlunos.length) {
+        divTop.textContent = "";
+        return;
+      }
+
+      const ordenados = alertaAlunos.slice().sort((a, b) => b.risco - a.risco);
+      const top = ordenados.slice(0, 10);
+
+      const nomes = top.map(a => `${a.nome} (${a.risco.toFixed(0)} pts, ${a.nivel})`).join("; ");
+
+      divTop.innerHTML =
+        `<strong>Prioridades para acompanhamento imediato (Top ${top.length} em risco):</strong> ` +
+        nomes;
+    }
+
+    function renderizarTabelaAlerta(filtroFaixa, filtroComps) {
+      const tbody = document.querySelector("#tabelaAlunosAlerta tbody");
+      tbody.innerHTML = "";
+
+      let lista = alertaAlunos.slice();
+
+      if (filtroFaixa === "abaixo60") {
+        lista = lista.filter(x => x.faixa === "abaixo60");
+      } else if (filtroFaixa === "entre60e70") {
+        lista = lista.filter(x => x.faixa === "entre60e70");
+      }
+
+      if (filtroComps === "1mais") {
+        lista = lista.filter(x => x.compsAbaixo60 >= 1);
+      } else if (filtroComps === "2mais") {
+        lista = lista.filter(x => x.compsAbaixo60 >= 2);
+      } else if (filtroComps === "3mais") {
+        lista = lista.filter(x => x.compsAbaixo60 >= 3);
+      }
+
+      lista.sort((a, b) => b.risco - a.risco);
+
+      lista.forEach(item => {
+        const tr = document.createElement("tr");
+
+        const tdNome = document.createElement("td");
+        const tdMedia = document.createElement("td");
+        const tdFaixa = document.createElement("td");
+        const tdComps = document.createElement("td");
+        const tdArea = document.createElement("td");
+        const tdRisco = document.createElement("td");
+        const tdIndic = document.createElement("td");
+
+        tdNome.textContent = item.nome;
+        tdMedia.textContent = item.media.toFixed(1).replace(".", ",");
+
+        const spanFaixa = document.createElement("span");
+        if (item.faixa === "abaixo60") {
+          spanFaixa.className = "badge-faixa-baixa";
+          spanFaixa.textContent = "Abaixo da meta";
+        } else {
+          spanFaixa.className = "badge-faixa-moderada";
+          spanFaixa.textContent = "Entre meta e meta+10";
+        }
+        tdFaixa.appendChild(spanFaixa);
+
+        tdComps.textContent = item.compsAbaixo60.toString();
+        tdArea.textContent = item.areaCritica;
+
+        tdRisco.textContent = `${item.risco.toFixed(0)} (${item.nivel})`;
+
+        if (item.quase) {
+          const spanQuase = document.createElement("span");
+          spanQuase.className = "badge-quase";
+          spanQuase.textContent = "Quase atingindo (próximo da meta)";
+          tdIndic.appendChild(spanQuase);
+        } else {
+          tdIndic.textContent = "-";
+        }
+
+        tr.appendChild(tdNome);
+        tr.appendChild(tdMedia);
+        tr.appendChild(tdFaixa);
+        tr.appendChild(tdComps);
+        tr.appendChild(tdArea);
+        tr.appendChild(tdRisco);
+        tr.appendChild(tdIndic);
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    function atualizarTabelasConsolidadas(nomeAluno, compLabels, compAluno, compTurma, areaLabels, areaAluno, areaTurma) {
+      const secTabelas = document.getElementById("tabelasSection");
+      secTabelas.style.display = "block";
+
+      const tbodyComp = document.querySelector("#tabelaComponentesConsolidados tbody");
+      tbodyComp.innerHTML = "";
+
+      for (let i = 0; i < compLabels.length; i++) {
+        const label = compLabels[i];
+        const vAluno = compAluno[i];
+        const vTurma = compTurma[i];
+
+        if (vAluno === null && vTurma === null) continue;
+
+        const tr = document.createElement("tr");
+        const tdDisc = document.createElement("td");
+        const tdAluno = document.createElement("td");
+        const tdTurma = document.createElement("td");
+        const tdDif = document.createElement("td");
+
+        tdDisc.textContent = label;
+        tdAluno.textContent = vAluno !== null ? vAluno.toFixed(1).replace(".", ",") : "-";
+        tdTurma.textContent = vTurma !== null ? vTurma.toFixed(1).replace(".", ",") : "-";
+
+        let difStr = "-";
+        if (vAluno !== null && vTurma !== null) {
+          const dif = vAluno - vTurma;
+          const sinal = dif > 0 ? "+" : "";
+          difStr = sinal + dif.toFixed(1).replace(".", ",");
+        }
+        tdDif.textContent = difStr;
+
+        tr.appendChild(tdDisc);
+        tr.appendChild(tdAluno);
+        tr.appendChild(tdTurma);
+        tr.appendChild(tdDif);
+        tbodyComp.appendChild(tr);
+      }
+
+      const tbodyArea = document.querySelector("#tabelaAreasConsolidadas tbody");
+      tbodyArea.innerHTML = "";
+
+      for (let i = 0; i < areaLabels.length; i++) {
+        const label = areaLabels[i];
+        const vAluno = areaAluno[i];
+        const vTurma = areaTurma[i];
+
+        if (vAluno === null && vTurma === null) continue;
+
+        const tr = document.createElement("tr");
+        const tdArea = document.createElement("td");
+        const tdAluno = document.createElement("td");
+        const tdTurma = document.createElement("td");
+        const tdDif = document.createElement("td");
+
+        tdArea.textContent = label;
+        tdAluno.textContent = vAluno !== null ? vAluno.toFixed(1).replace(".", ",") : "-";
+        tdTurma.textContent = vTurma !== null ? vTurma.toFixed(1).replace(".", ",") : "-";
+
+        let difStr = "-";
+        if (vAluno !== null && vTurma !== null) {
+          const dif = vAluno - vTurma;
+          const sinal = dif > 0 ? "+" : "";
+          difStr = sinal + dif.toFixed(1).replace(".", ",");
+        }
+        tdDif.textContent = difStr;
+
+        tr.appendChild(tdArea);
+        tr.appendChild(tdAluno);
+        tr.appendChild(tdTurma);
+        tr.appendChild(tdDif);
+        tbodyArea.appendChild(tr);
+      }
+    }
+
+    function atualizarLegendaAnalitica(nomeAluno, compLabels, compAluno, compTurma, areaLabels, areaAluno, areaTurma) {
+      const divTexto = document.getElementById("textoAnaliseAluno");
+
+      if (!nomeAluno) {
+        divTexto.textContent = "";
+        return;
+      }
+
+      const alunoObj = alunos.find(a => a["NOME"] === nomeAluno);
+      if (!alunoObj) {
+        divTexto.textContent = "";
+        return;
+      }
+
+      let somaAlunoGlobal = 0;
+      let somaTurmaGlobal = 0;
+      let contGlobal = 0;
+
+      const diffsComp = [];
+      for (let i = 0; i < compLabels.length; i++) {
+        const a = compAluno[i];
+        const t = compTurma[i];
+        if (typeof a === "number" && typeof t === "number") {
+          somaAlunoGlobal += a;
+          somaTurmaGlobal += t;
+          contGlobal++;
+          const dif = a - t;
+          diffsComp.push({ label: compLabels[i], dif });
+        }
+      }
+
+      const mediaAlunoGlobal = contGlobal > 0 ? somaAlunoGlobal / contGlobal : null;
+      const mediaTurmaGlobal = contGlobal > 0 ? somaTurmaGlobal / contGlobal : null;
+
+      const diffsArea = [];
+      for (let i = 0; i < areaLabels.length; i++) {
+        const a = areaAluno[i];
+        const t = areaTurma[i];
+        if (typeof a === "number" && typeof t === "number") {
+          const dif = a - t;
+          diffsArea.push({ label: areaLabels[i], dif });
+        }
+      }
+
+      const positivos = diffsComp
+        .filter(x => x.dif > 0.1)
+        .sort((a, b) => b.dif - a.dif);
+      const negativos = diffsComp
+        .filter(x => x.dif < -0.1)
+        .sort((a, b) => a.dif - b.dif);
+
+      function listaFormatada(itens, maximo) {
+        if (!itens || itens.length === 0) return "";
+        const top = itens.slice(0, maximo);
+        return top
+          .map(x => `${x.label} (${x.dif > 0 ? "+" : ""}${x.dif.toFixed(1).replace(".", ",")} pts em relação à turma)`)
+          .join("; ");
+      }
+
+      const destaques = listaFormatada(positivos, 3);
+      const dificuldades = listaFormatada(negativos, 3);
+
+      const areasPos = diffsArea
+        .filter(x => x.dif > 0.1)
+        .sort((a, b) => b.dif - a.dif);
+      const areasNeg = diffsArea
+        .filter(x => x.dif < -0.1)
+        .sort((a, b) => a.dif - b.dif);
+
+      const melhorArea = areasPos.length > 0 ? areasPos[0].label : null;
+      const areaMaisCritica = areasNeg.length > 0 ? areasNeg[0].label : null;
+
+      let texto = `A análise consolidada do desempenho do(a) estudante ${nomeAluno} indica um quadro `;
+      if (mediaAlunoGlobal !== null && mediaTurmaGlobal !== null) {
+        const difGlobal = mediaAlunoGlobal - mediaTurmaGlobal;
+        if (difGlobal > 2) {
+          texto += "globalmente acima da média da turma, ";
+        } else if (difGlobal < -2) {
+          texto += "globalmente abaixo da média da turma, ";
+        } else {
+          texto += "globalmente próximo à média da turma, ";
+        }
+        texto += `considerando as médias de Resultado em todos os componentes curriculares analisados. `;
+      } else {
+        texto += "a partir das informações disponíveis nos componentes curriculares com notas registradas de Resultado. ";
+      }
+
+      if (destaques) {
+        texto += `Observa-se desempenho destacado nos componentes: ${destaques}. `;
+      }
+
+      if (dificuldades) {
+        texto += `Por outro lado, merecem maior atenção os componentes em que o desempenho permanece aquém da média da turma: ${dificuldades}. `;
+      }
+
+      if (melhorArea) {
+        texto += `No recorte por área do conhecimento, destaca-se, de forma positiva, a área de ${melhorArea}. `;
+      }
+
+      if (areaMaisCritica) {
+        texto += `Em contrapartida, a área de ${areaMaisCritica} apresenta maior vulnerabilidade relativa, recomendando acompanhamento mais próximo. `;
+      }
+
+      if (!destaques && !dificuldades && !melhorArea && !areaMaisCritica) {
+        texto += "As diferenças entre o desempenho do estudante e a média da turma, tanto por componente quanto por área do conhecimento, mantêm-se em patamar reduzido, sem grandes variações positivas ou negativas. ";
+      }
+
+      texto += "Essas leituras devem ser articuladas às observações qualitativas dos professores e às informações registradas em relatórios pedagógicos e reuniões de acompanhamento.";
+
+      divTexto.textContent = texto;
+    }
+
+    function atualizarGraficos(nomeAluno) {
+      const aluno = alunos.find(a => a["NOME"] === nomeAluno);
+      if (!aluno) return;
+
+      const mediasTurmaPorDisc = calcularMediaTurmaPorDisciplina();
+      const disciplinasVisiveis = getFilteredDisciplinas(filtroAreaAtual);
+
+      const labelsComp = [];
+      const dadosAlunoComp = [];
+      const dadosTurmaComp = [];
+
+      disciplinasVisiveis.forEach(disc => {
+        const chaveRes = `${disc} - Resultado`;
+        const notaAluno = aluno[chaveRes];
+        const mediaTurma = mediasTurmaPorDisc[disc];
+
+        if (notaAluno === null && mediaTurma === null) return;
+
+        labelsComp.push(disc);
+        dadosAlunoComp.push(typeof notaAluno === "number" ? notaAluno : null);
+        dadosTurmaComp.push(typeof mediaTurma === "number" ? mediaTurma : null);
+      });
+
+      const ctxBarras = document.getElementById("chartBarras").getContext("2d");
+      if (chartBarras) chartBarras.destroy();
+      chartBarras = new Chart(ctxBarras, {
+        type: "bar",
+        data: {
+          labels: labelsComp,
+          datasets: [
+            { label: "Aluno (Resultado)", data: dadosAlunoComp },
+            { label: "Turma (Resultado)", data: dadosTurmaComp }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: "top" },
+            annotation: undefined,
+            tooltip: {
+              callbacks: {
+                label: function (ctx) {
+                  const label = ctx.dataset.label || "";
+                  const value = ctx.parsed.y;
+                  if (value === null || value === undefined) return label + ": -";
+                  return label + ": " + value.toFixed(1).replace(".", ",");
+                }
+              }
+            }
+          },
+          scales: {
+            y: { beginAtZero: true, suggestedMax: 300 }
+          }
+        }
+      });
+
+      const areaData = calcularMediasPorArea(nomeAluno, filtroAreaAtual);
+      const labelsArea = areaData.labels;
+      const dadosAlunoArea = areaData.dadosAluno;
+      const dadosTurmaArea = areaData.dadosTurma;
+
+      const ctxAreas = document.getElementById("chartAreas").getContext("2d");
+      if (chartAreas) chartAreas.destroy();
+      chartAreas = new Chart(ctxAreas, {
+        type: "bar",
+        data: {
+          labels: labelsArea,
+          datasets: [
+            { label: "Aluno", data: dadosAlunoArea },
+            { label: "Turma", data: dadosTurmaArea }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: "top" },
+            tooltip: {
+              callbacks: {
+                label: function (ctx) {
+                  const label = ctx.dataset.label || "";
+                  const value = ctx.parsed.y;
+                  if (value === null || value === undefined) return label + ": -";
+                  return label + ": " + value.toFixed(1).replace(".", ",");
+                }
+              }
+            }
+          },
+          scales: {
+            y: { beginAtZero: true, suggestedMax: 300 }
+          }
+        }
+      });
+
+      const mediasAlunoEtapas = calcularMediasEtapasPorAluno(aluno);
+      const mediasTurmaEtapas = calcularMediasEtapasTurma();
+
+      const etapas = ["Etapa 1", "Etapa 2", "Etapa 3", "Resultado"];
+      const dadosAlunoEvol = etapas.map(e => mediasAlunoEtapas[e]);
+      const dadosTurmaEvol = etapas.map(e => mediasTurmaEtapas[e]);
+
+      const ctxEvol = document.getElementById("chartEvolucaoAluno").getContext("2d");
+      if (chartEvolucaoAluno) chartEvolucaoAluno.destroy();
+      chartEvolucaoAluno = new Chart(ctxEvol, {
+        type: "line",
+        data: {
+          labels: etapas,
+          datasets: [
+            { label: "Aluno", data: dadosAlunoEvol },
+            { label: "Turma", data: dadosTurmaEvol }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: "top" },
+            tooltip: {
+              callbacks: {
+                label: function (ctx) {
+                  const label = ctx.dataset.label || "";
+                  const value = ctx.parsed.y;
+                  if (value === null || value === undefined) return label + ": -";
+                  return label + ": " + value.toFixed(1).replace(".", ",");
+                }
+              }
+            }
+          },
+          scales: {
+            y: { beginAtZero: true, suggestedMax: 300 }
+          }
+        }
+      });
+
+      const labelsRadar = [];
+      const dadosRadarAluno = [];
+      const dadosRadarTurma = [];
+
+      disciplinasVisiveis.forEach(disc => {
+        const chaveRes = `${disc} - Resultado`;
+        const valAluno = aluno[chaveRes];
+        const valTurma = mediasTurmaPorDisc[disc];
+
+        if (valAluno === null && valTurma === null) return;
+
+        labelsRadar.push(disc);
+        dadosRadarAluno.push(typeof valAluno === "number" ? valAluno : null);
+        dadosRadarTurma.push(typeof valTurma === "number" ? valTurma : null);
+      });
+
+      const ctxRadar = document.getElementById("chartRadar").getContext("2d");
+      if (chartRadar) chartRadar.destroy();
+      chartRadar = new Chart(ctxRadar, {
+        type: "radar",
+        data: {
+          labels: labelsRadar,
+          datasets: [
+            { label: "Aluno", data: dadosRadarAluno },
+            { label: "Turma", data: dadosRadarTurma }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: "top" },
+            tooltip: {
+              callbacks: {
+                label: function (ctx) {
+                  const label = ctx.dataset.label || "";
+                  const value = ctx.parsed.r;
+                  if (value === null || value === undefined) return label + ": -";
+                  return label + ": " + value.toFixed(1).replace(".", ",");
+                }
+              }
+            }
+          },
+          scales: {
+            r: {
+              beginAtZero: true,
+              suggestedMax: 300
+            }
+          }
+        }
+      });
+
+      const dadosComp = {
+        labels: labelsComp,
+        dadosAluno: dadosAlunoComp,
+        dadosTurma: dadosTurmaComp
+      };
+      const dadosArea2 = {
+        labels: labelsArea,
+        dadosAluno: dadosAlunoArea,
+        dadosTurma: dadosTurmaArea
+      };
+
+      atualizarTabelasConsolidadas(
+        nomeAluno,
+        dadosComp.labels,
+        dadosComp.dadosAluno,
+        dadosComp.dadosTurma,
+        dadosArea2.labels,
+        dadosArea2.dadosAluno,
+        dadosArea2.dadosTurma
+      );
+
+      atualizarLegendaAnalitica(
+        nomeAluno,
+        dadosComp.labels,
+        dadosComp.dadosAluno,
+        dadosComp.dadosTurma,
+        dadosArea2.labels,
+        dadosArea2.dadosAluno,
+        dadosArea2.dadosTurma
+      );
+
+      gerarHeatmapAlunoComponente();
+    }
+
+    const selectArea = document.getElementById("filtroArea");
+    if (selectArea) {
+      selectArea.addEventListener("change", () => {
+        filtroAreaAtual = selectArea.value || "todas";
+        const select = document.getElementById("selectAluno");
+        const nomeAluno = select ? select.value : "";
+        if (nomeAluno) atualizarGraficos(nomeAluno);
+        else gerarHeatmapAlunoComponente();
+      });
+    }
+
+    const inputMeta = document.getElementById("inputMeta");
+    if (inputMeta) {
+      inputMeta.addEventListener("change", () => {
+        let val = parseFloat(inputMeta.value);
+        if (isNaN(val)) val = 300;
+        if (val < 0) val = 0;
+        if (val > 300) val = 300;
+        meta = val;
+        inputMeta.value = meta.toString();
+
+        if (alunos.length) {
+          atualizarKpis();
+          calcularResumoAlertaAlunos();
+          atualizarEvolucaoTurma();
+          const select = document.getElementById("selectAluno");
+          if (select && select.value) atualizarGraficos(select.value);
+          else gerarHeatmapAlunoComponente();
+        }
+      });
+    }
+
+    // ---- GERAÇÃO DE PDF COM TODOS OS GRÁFICOS DA ABA ALUNOS ----
+    function gerarPdfGraficosAlunos() {
+      const select = document.getElementById("selectAluno");
+      const nomeAluno = select ? select.value : "";
+      if (!nomeAluno) {
+        alert("Selecione um aluno para exportar os gráficos em PDF.");
+        return;
+      }
+
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        alert("Biblioteca de PDF não carregada.");
+        return;
+      }
+
+      // Garante que os gráficos estejam atualizados para o aluno selecionado
+      atualizarGraficos(nomeAluno);
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF("l", "mm", "a4");
+
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const pageHeight = doc.internal.pageSize.getHeight();
+
+      const margin = 10;
+      const tituloY = margin + 2;
+      const imgY = margin + 10;
+      const footerY = pageHeight - 8;
+
+      let isFirstPage = true;
+
+      function adicionarGraficoPagina(canvasId, titulo) {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas) return;
+
+        const imgData = canvas.toDataURL("image/png", 1.0);
+
+        if (!isFirstPage) {
+          doc.addPage();
+        }
+        isFirstPage = false;
+
+        const imgWidth = canvas.width;
+        const imgHeight = canvas.height;
+
+        const maxWidth = pageWidth - 2 * margin;
+        const maxHeight = pageHeight - imgY - (margin + 10);
+
+        const escala = Math.min(maxWidth / imgWidth, maxHeight / imgHeight);
+
+        const renderWidth = imgWidth * escala;
+        const renderHeight = imgHeight * escala;
+
+        const imgX = (pageWidth - renderWidth) / 2;
+
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(12);
+        doc.text(titulo, margin, tituloY);
+
+        doc.addImage(imgData, "PNG", imgX, imgY, renderWidth, renderHeight);
+
+        // Rodapé com o nome solicitado
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(8);
+        const textoAssinatura = "Hercules Avancini (Coordenador Pedagógico)";
+        const textWidth = doc.getTextWidth(textoAssinatura);
+        doc.text(textoAssinatura, pageWidth - margin - textWidth, footerY);
+      }
+
+      adicionarGraficoPagina(
+        "chartBarras",
+        `Média da turma x Nota do aluno por componente curricular – ${nomeAluno}`
+      );
+
+      adicionarGraficoPagina(
+        "chartAreas",
+        `Média da turma x Nota do aluno por área do conhecimento – ${nomeAluno}`
+      );
+
+      adicionarGraficoPagina(
+        "chartEvolucaoAluno",
+        `Evolução das médias (Etapas e Resultado) – ${nomeAluno}`
+      );
+
+      adicionarGraficoPagina(
+        "chartRadar",
+        `Gráfico radar: componentes curriculares (turma x aluno) – ${nomeAluno}`
+      );
+
+      const nomeArquivo = `graficos_${nomeAluno.replace(/\s+/g, "_").toLowerCase()}.pdf`;
+      doc.save(nomeArquivo);
+    }
+
+    // ---- GERAÇÃO DE PDF DA FICHA DO ALUNO (FORMAL, ESTRUTURADO EM BLOCOS) ----
+    function gerarPdfAluno() {
+      const select = document.getElementById("selectAluno");
+      const nomeAluno = select.value;
+      if (!nomeAluno) {
+        alert("Selecione um aluno para gerar a ficha em PDF.");
+        return;
+      }
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        alert("Biblioteca de PDF não carregada.");
+        return;
+      }
+
+      const aluno = alunos.find(a => a["NOME"] === nomeAluno);
+      if (!aluno) {
+        alert("Aluno não encontrado nos dados carregados.");
+        return;
+      }
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF("p", "mm", "a4");
+      let y = 15;
+
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(14);
+      doc.text("Relatório individual de desempenho – 3ª Etapa", 10, y);
+      y += 8;
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(11);
+      doc.text(`Estudante: ${nomeAluno}`, 10, y);
+      y += 6;
+
+      const mediaGlobalAluno = calcularMediaGlobalAluno(aluno);
+
+      let somaTurma = 0;
+      let contTurma = 0;
+      alunos.forEach(a => {
+        const m = calcularMediaGlobalAluno(a);
+        if (m !== null) {
+          somaTurma += m;
+          contTurma++;
+        }
+      });
+      const mediaGlobalTurma = contTurma > 0 ? somaTurma / contTurma : null;
+
+      const compsAbaixo = [];
+      const compsEntre = [];
+      const compsAcima = [];
+
+      disciplinas.forEach(disc => {
+        const chaveRes = `${disc} - Resultado`;
+        const notaAluno = aluno[chaveRes];
+        if (typeof notaAluno !== "number") return;
+
+        if (notaAluno < meta) {
+          compsAbaixo.push({ disc, nota: notaAluno });
+        } else if (notaAluno < meta + 10) {
+          compsEntre.push({ disc, nota: notaAluno });
+        } else {
+          compsAcima.push({ disc, nota: notaAluno });
+        }
+      });
+
+      function listaComponentesFaixa(arr) {
+        if (!arr || arr.length === 0) return "Não há componentes nessa faixa.";
+        return arr
+          .map(x => `${x.disc} (${x.nota.toFixed(1).replace(".", ",")} pts)`)
+          .join("; ");
+      }
+
+      const areaData = calcularMediasPorArea(nomeAluno, "todas");
+      const areaLabels = areaData.labels;
+      const areaAluno = areaData.dadosAluno;
+      const areaTurma = areaData.dadosTurma;
+
+      const diffsArea = [];
+      for (let i = 0; i < areaLabels.length; i++) {
+        const a = areaAluno[i];
+        const t = areaTurma[i];
+        if (typeof a === "number" && typeof t === "number") {
+          const dif = a - t;
+          diffsArea.push({ area: areaLabels[i], dif });
+        }
+      }
+
+      let areaDestaque = null;
+      let areaMaisCritica = null;
+      let maxDif = -Infinity;
+      let minDif = Infinity;
+
+      diffsArea.forEach(item => {
+        if (item.dif > maxDif) {
+          maxDif = item.dif;
+          areaDestaque = item.area;
+        }
+        if (item.dif < minDif) {
+          minDif = item.dif;
+          areaMaisCritica = item.area;
+        }
+      });
+
+      const resumoDesempenho = [];
+      if (mediaGlobalAluno !== null) {
+        resumoDesempenho.push(
+          `A média global do estudante, considerando os componentes com nota de Resultado, foi de ${mediaGlobalAluno.toFixed(1).replace(".", ",")} pontos.`
+        );
+      }
+      if (mediaGlobalAluno !== null && mediaGlobalTurma !== null) {
+        const dif = mediaGlobalAluno - mediaGlobalTurma;
+        const sinal = dif > 0 ? "acima" : (dif < 0 ? "abaixo" : "no mesmo patamar");
+        resumoDesempenho.push(
+          `A média global da turma foi de ${mediaGlobalTurma.toFixed(1).replace(".", ",")} pontos, situando o estudante ${sinal} desse parâmetro de comparação.`
+        );
+      }
+
+      let bloco1 = "";
+      bloco1 += resumoDesempenho.join(" ");
+      if (bloco1 === "") {
+        bloco1 = "Não há dados suficientes para estimar a média global do estudante em relação à turma.";
+      }
+
+      let bloco2 = "";
+      if (compsAcima.length > 0) {
+        bloco2 += "Observam-se componentes em que o desempenho do estudante está pelo menos 10 pontos acima da meta estabelecida. ";
+        bloco2 += "Nesses componentes, o estudante tende a apresentar domínio mais consolidado dos conteúdos e habilidades avaliadas, destacando-se em: ";
+        bloco2 += listaComponentesFaixa(compsAcima);
+      } else {
+        bloco2 += "Não foram identificados componentes com desempenho sistematicamente acima de meta+10, o que sugere um quadro de desempenho mais homogêneo ou concentrado nas faixas de meta e abaixo da meta.";
+      }
+
+      let bloco3 = "";
+      if (compsAbaixo.length > 0 || compsEntre.length > 0) {
+        bloco3 += "Foram identificados componentes em que o desempenho do estudante ainda se encontra abaixo da meta ou em patamar limítrofe (entre meta e meta+10). ";
+        if (compsAbaixo.length > 0) {
+          bloco3 += "Abaixo da meta mínima, destacam-se: ";
+          bloco3 += listaComponentesFaixa(compsAbaixo);
+          bloco3 += ". ";
+        }
+        if (compsEntre.length > 0) {
+          bloco3 += "Na faixa intermediária (entre meta e meta+10), encontram-se: ";
+          bloco3 += listaComponentesFaixa(compsEntre);
+          bloco3 += ". ";
+        }
+        bloco3 += "Esses componentes demandam atenção mais concentrada, com ações pedagógicas específicas de reforço e acompanhamento continuado.";
+      } else {
+        bloco3 += "O estudante não apresenta componentes classificados abaixo da meta ou na faixa intermediária, considerando os dados disponíveis, o que sugere um desempenho consistente em relação aos parâmetros estabelecidos.";
+      }
+
+      let bloco4 = "";
+      if (areaDestaque) {
+        bloco4 += `No recorte por área do conhecimento, a área de ${areaDestaque} apresenta, em comparação com a média da turma, o melhor desempenho relativo do estudante. `;
+        bloco4 += "Isso indica maior afinidade ou consolidação de aprendizagens nessa área, o que pode ser potencializado com desafios adicionais e estímulo a iniciativas de protagonismo.";
+      } else {
+        bloco4 += "Não foi possível identificar uma área do conhecimento com destaque significativamente superior em relação à média da turma, o que sugere um desempenho mais nivelado entre as diferentes áreas.";
+      }
+
+      let bloco5 = "";
+      if (areaMaisCritica) {
+        bloco5 += `A área de ${areaMaisCritica} configura-se como a mais crítica em termos de desempenho relativo, quando comparada à média da turma. `;
+        bloco5 += "Essa área requer ações de intervenção coordenadas entre coordenação pedagógica, professores e família, visando à superação das dificuldades e à construção de um percurso mais consistente de aprendizagem.";
+      } else {
+        bloco5 += "Não se observou, de forma nítida, uma área do conhecimento isoladamente mais crítica, o que sugere que as eventuais dificuldades estão distribuídas de modo mais equilibrado entre as áreas.";
+      }
+
+      let bloco6 = "";
+      bloco6 += "Considerando o conjunto de informações quantitativas analisadas, recomenda-se: \n";
+      const sugestoes = [];
+
+      if (compsAbaixo.length > 0) {
+        sugestoes.push("promover ações de reforço sistemático nos componentes em que o estudante se encontra abaixo da meta, com uso de retomadas de conteúdos básicos, exercícios dirigidos e acompanhamento mais próximo das tarefas de casa.");
+      }
+      if (compsEntre.length > 0) {
+        sugestoes.push("monitorar de forma sistemática os componentes situados entre meta e meta+10, incentivando o estudante a manter rotina de estudos e a realizar atividades de revisão e aprofundamento.");
+      }
+      if (compsAcima.length > 0) {
+        sugestoes.push("manter e potencializar as estratégias adotadas nos componentes em que o desempenho é superior à meta, estimulando o estudante a assumir postura de protagonismo e apoio entre pares.");
+      }
+      if (areaMaisCritica) {
+        sugestoes.push(`articular ações específicas na área de ${areaMaisCritica.area || areaMaisCritica}, envolvendo o(s) professor(es) responsável(is), com definição de metas de curto prazo e acompanhamento periódico dos avanços.`);
+      }
+      if (mediaGlobalAluno !== null && mediaGlobalTurma !== null) {
+        const dif = mediaGlobalAluno - mediaGlobalTurma;
+        if (dif < -2) {
+          sugestoes.push("acompanhar, com olhar mais próximo, a trajetória global do estudante ao longo das próximas etapas, garantindo devolutivas claras sobre as avaliações e orientações para organização de estudos.");
+        }
+      }
+      if (sugestoes.length === 0) {
+        sugestoes.push("manter o acompanhamento regular, com devolutivas formativas e incentivo à autonomia do estudante na organização de seus estudos, preservando as práticas que vêm favorecendo o desempenho atual.");
+      }
+
+      bloco6 += sugestoes.map(s => "• " + s).join("\n");
+
+      function escreverBloco(tituloBloco, textoBloco) {
+        if (y + 10 > 280) { doc.addPage(); y = 15; }
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(12);
+        doc.text(tituloBloco, 10, y);
+        y += 6;
+
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(10);
+        const linhas = doc.splitTextToSize(textoBloco, 180);
+        doc.text(linhas, 10, y);
+        y += linhas.length * 4 + 4;
+      }
+
+      escreverBloco("1. Síntese geral do desempenho do estudante", bloco1);
+      escreverBloco("2. Aspectos e componentes curriculares que se destacam positivamente", bloco2);
+      escreverBloco("3. Aspectos e componentes curriculares que exigem maior atenção", bloco3);
+      escreverBloco("4. Área do conhecimento que possui destaque positivo", bloco4);
+      escreverBloco("5. Área do conhecimento que está mais crítica", bloco5);
+      escreverBloco("6. Sugestões para o acompanhamento pedagógico", bloco6);
+
+      const nomeArquivo = `ficha_${nomeAluno.replace(/\s+/g, "_").toLowerCase()}.pdf`;
+      doc.save(nomeArquivo);
+    }
+
+    // ---- GERAÇÃO DE PDF DA TURMA (RELATÓRIO TÉCNICO ESTRUTURADO) ----
+    function gerarPdfTurma() {
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        alert("Biblioteca de PDF não carregada.");
+        return;
+      }
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF("p", "mm", "a4");
+      let y = 15;
+
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(14);
+      doc.text("Relatório síntese da turma – 3ª Etapa", 10, y);
+      y += 8;
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(10);
+
+      calcularResumoAlertaAlunos();
+
+      let totalAlunosValidos = 0;
+      let somaMediasTurmaGlobal = 0;
+      let contMediasTurmaGlobal = 0;
+
+      alunos.forEach(a => {
+        const media = calcularMediaGlobalAluno(a);
+        if (media !== null) {
+          totalAlunosValidos++;
+          somaMediasTurmaGlobal += media;
+          contMediasTurmaGlobal++;
+        }
+      });
+
+      const mediaGlobalTurma = contMediasTurmaGlobal > 0
+        ? somaMediasTurmaGlobal / contMediasTurmaGlobal
+        : null;
+
+      const mediasDisc = calcularMediaTurmaPorDisciplina();
+      const compsAbaixo = [];
+      const compsEntre = [];
+      const compsAcima = [];
+
+      disciplinas.forEach(disc => {
+        const m = mediasDisc[disc];
+        if (typeof m !== "number") return;
+
+        if (m < meta) {
+          compsAbaixo.push({ disc, media: m });
+        } else if (m < meta + 10) {
+          compsEntre.push({ disc, media: m });
+        } else {
+          compsAcima.push({ disc, media: m });
+        }
+      });
+
+      const limBaixo = meta;
+      const limInter = meta + 10;
+      let qtdAbaixo = 0;
+      let qtdEntre = 0;
+      let qtdAcima = 0;
+
+      alunos.forEach(a => {
+        const media = calcularMediaGlobalAluno(a);
+        if (media === null) return;
+        if (media < limBaixo) qtdAbaixo++;
+        else if (media < limInter) qtdEntre++;
+        else qtdAcima++;
+      });
+
+      const somaArea = {};
+      const contArea = {};
+
+      disciplinas.forEach(disc => {
+        const area = mapDisciplinaToArea(disc);
+        if (!area) return;
+        const mediaDisc = mediasDisc[disc];
+        if (typeof mediaDisc === "number") {
+          if (!somaArea[area]) { somaArea[area] = 0; contArea[area] = 0; }
+          somaArea[area] += mediaDisc;
+          contArea[area] += 1;
+        }
+      });
+
+      let areaCritica = null;
+      let areaDestaque = null;
+      let menorMedia = Infinity;
+      let maiorMedia = -Infinity;
+
+      Object.keys(somaArea).forEach(area => {
+        const m = somaArea[area] / contArea[area];
+        if (m < menorMedia) {
+          menorMedia = m;
+          areaCritica = area;
+        }
+        if (m > maiorMedia) {
+          maiorMedia = m;
+          areaDestaque = area;
+        }
+      });
+
+      const texto1 = [];
+      texto1.push(`Foram identificados ${totalAlunosValidos} estudantes com dados válidos de Resultado, considerando os componentes curriculares da etapa analisada.`);
+      if (mediaGlobalTurma !== null) {
+        texto1.push(`A média global aproximada da turma, obtida a partir da média de Resultado de cada estudante, foi de ${mediaGlobalTurma.toFixed(1).replace(".", ",")} pontos.`);
+      }
+
+      const diffsCompFaixa = [];
+      if (compsAbaixo.length > 0) {
+        diffsCompFaixa.push(`Componentes abaixo da meta: ${compsAbaixo.map(c => `${c.disc} (${c.media.toFixed(1).replace(".", ",")} pts)`).join("; ")}.`);
+      }
+      if (compsEntre.length > 0) {
+        diffsCompFaixa.push(`Componentes entre meta e meta+10: ${compsEntre.map(c => `${c.disc} (${c.media.toFixed(1).replace(".", ",")} pts)`).join("; ")}.`);
+      }
+      if (compsAcima.length > 0) {
+        diffsCompFaixa.push(`Componentes com média da turma acima de meta+10: ${compsAcima.map(c => `${c.disc} (${c.media.toFixed(1).replace(".", ",")} pts)`).join("; ")}.`);
+      }
+
+      const texto2 = [];
+      texto2.push(`Na distribuição dos estudantes por faixa de média global (Resultado), observou-se: ${qtdAbaixo} aluno(s) abaixo da meta, ${qtdEntre} aluno(s) entre meta e meta+10 e ${qtdAcima} aluno(s) acima de meta+10.`);
+      if (diffsCompFaixa.length > 0) {
+        texto2.push(diffsCompFaixa.join(" "));
+      }
+
+      const texto3 = [];
+      if (areaDestaque) {
+        texto3.push(`A área do conhecimento com melhor desempenho médio da turma foi ${areaDestaque}, indicando maior consolidação das aprendizagens nos componentes a ela vinculados.`);
+      }
+      if (areaCritica) {
+        texto3.push(`Por outro lado, a área considerada mais crítica foi ${areaCritica}, sugerindo a necessidade de ações pedagógicas mais focalizadas e articuladas.`);
+      }
+
+      const ordenados = alertaAlunos.slice().sort((a, b) => b.risco - a.risco);
+      const top = ordenados.slice(0, 10);
+      const texto4 = [];
+      if (top.length > 0) {
+        texto4.push("Entre os estudantes em situação de maior vulnerabilidade, destacam-se (por ordem de risco): ");
+        texto4.push(top.map(a => `${a.nome} – risco ${a.risco.toFixed(0)} (${a.nivel})`).join("; ") + ".");
+      }
+
+      const texto5 = [];
+      texto5.push("Recomenda-se que a equipe pedagógica, em diálogo com os professores, defina estratégias específicas para os estudantes em maior risco, articulando intervenções em sala de aula, acompanhamento individualizado e ações de aproximação com as famílias.");
+      texto5.push("Além disso, é importante manter o monitoramento contínuo dos indicadores de desempenho da turma, utilizando-os como insumo para a tomada de decisão e para o planejamento coletivo.");
+
+      function escreverBlocoTurma(tituloBloco, textoBloco) {
+        if (y + 10 > 280) { doc.addPage(); y = 15; }
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(12);
+        doc.text(tituloBloco, 10, y);
+        y += 6;
+
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(10);
+        const linhas = doc.splitTextToSize(textoBloco, 180);
+        doc.text(linhas, 10, y);
+        y += linhas.length * 4 + 4;
+      }
+
+      escreverBlocoTurma("1. Visão geral da turma", texto1.join(" "));
+      escreverBlocoTurma("2. Distribuição de desempenho e componentes em cada faixa", texto2.join(" "));
+      escreverBlocoTurma("3. Áreas do conhecimento: destaques e pontos de atenção", texto3.join(" "));
+      escreverBlocoTurma("4. Estudantes em maior risco de aprendizagem", texto4.join(" "));
+      escreverBlocoTurma("5. Recomendações para o trabalho pedagógico", texto5.join(" "));
+
+      const nomeArquivo = "relatorio_turma_3_etapa.pdf";
+      doc.save(nomeArquivo);
+    }
+
+    const btnPdfAluno = document.getElementById("btnExportarPdf");
+    if (btnPdfAluno) {
+      btnPdfAluno.addEventListener("click", gerarPdfAluno);
+    }
+
+    const btnGraficosAluno = document.getElementById("btnExportarGraficosAlunos");
+    if (btnGraficosAluno) {
+      btnGraficosAluno.addEventListener("click", gerarPdfGraficosAlunos);
+    }
+
+    const btnRelatorioTurma = document.getElementById("btnRelatorioTurma");
+    if (btnRelatorioTurma) {
+      btnRelatorioTurma.addEventListener("click", gerarPdfTurma);
+    }
+  </script>
+</body>
+</html>
